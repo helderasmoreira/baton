@@ -21,6 +21,8 @@ final class RidesModel {
     private(set) var records: [String: UploadRecord]
     private(set) var uploading: Set<String> = []
     private(set) var folderError: String?
+    private(set) var remote: [IntervalsClient.Activity] = []
+    private(set) var remoteError: String?
 
     private let log: UploadLog
 
@@ -29,10 +31,38 @@ final class RidesModel {
         records = log.load()
     }
 
-    var toUpload: [Ride] { rides.filter { records[$0.id]?.outcome != .uploaded } }
-    var uploaded: [Ride] { rides.filter { records[$0.id]?.outcome == .uploaded } }
+    var toUpload: [Ride] { rides.filter { !isInIntervals($0) } }
+    var inIntervals: [Ride] { rides.filter { isInIntervals($0) } }
+
+    func existing(_ ride: Ride) -> IntervalsClient.Activity? {
+        IntervalsClient.match(ride.start, in: remote)
+    }
+
+    private func isInIntervals(_ ride: Ride) -> Bool {
+        records[ride.id]?.outcome == .uploaded || existing(ride) != nil
+    }
 
     func reload() {
+        scanFolder()
+        Task { await checkIntervals() }
+    }
+
+    func checkIntervals() async {
+        guard let apiKey = Keychain.apiKey, !apiKey.isEmpty else {
+            remote = []
+            remoteError = nil
+            return
+        }
+        do {
+            remote = try await IntervalsClient(apiKey: apiKey)
+                .activities(from: .now.addingTimeInterval(-Self.window - 86_400), to: .now.addingTimeInterval(86_400))
+            remoteError = nil
+        } catch {
+            remoteError = "Couldn't check intervals.icu: \(error.localizedDescription)"
+        }
+    }
+
+    private func scanFolder() {
         let files: [URL]
         do {
             files = try FileManager.default.contentsOfDirectory(
@@ -69,6 +99,7 @@ final class RidesModel {
         do {
             let upload = try await IntervalsClient(apiKey: apiKey).upload(fileURL: ride.fileURL)
             record(UploadRecord(outcome: .uploaded, activityID: upload.activityID), for: ride)
+            await checkIntervals()
         } catch {
             record(UploadRecord(outcome: .failed, error: error.localizedDescription), for: ride)
         }

@@ -39,6 +39,33 @@ struct IntervalsClientTests {
         }
     }
 
+    @Test func requestsActivitiesForADateRange() throws {
+        let oldest = try Date("2026-11-25T10:00:00Z", strategy: .iso8601)
+        let newest = try Date("2026-12-10T10:00:00Z", strategy: .iso8601)
+        let request = IntervalsClient.activitiesRequest(apiKey: "secret", oldest: oldest, newest: newest)
+
+        let items = URLComponents(url: try #require(request.url), resolvingAgainstBaseURL: false)?.queryItems
+        #expect(items == [URLQueryItem(name: "oldest", value: "2026-11-25"), URLQueryItem(name: "newest", value: "2026-12-10")])
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Basic " + Data("API_KEY:secret".utf8).base64EncodedString())
+    }
+
+    @Test func readsActivitiesAndSkipsStravaStubs() throws {
+        let body = Data(#"[{"id":"i1","source":"ZWIFT","start_date":"2026-12-04T12:58:52Z"},{"id":"212","source":"STRAVA","start_date":null}]"#.utf8)
+        let activities = try IntervalsClient.parseActivities(status: 200, body: body)
+
+        #expect(activities == [IntervalsClient.Activity(id: "i1", start: try Date("2026-12-04T12:58:52Z", strategy: .iso8601))])
+    }
+
+    @Test func matchesTheClosestActivityWithinAMinute() throws {
+        let start = try Date("2026-12-04T12:33:23Z", strategy: .iso8601)
+        let near = IntervalsClient.Activity(id: "near", start: start.addingTimeInterval(8))
+        let nearer = IntervalsClient.Activity(id: "nearer", start: start.addingTimeInterval(-2))
+        let far = IntervalsClient.Activity(id: "far", start: start.addingTimeInterval(61))
+
+        #expect(IntervalsClient.match(start, in: [near, far, nearer]) == nearer)
+        #expect(IntervalsClient.match(start, in: [far]) == nil)
+    }
+
     @Test func reportsAnUnreadableSuccess() {
         #expect(throws: IntervalsClient.UploadError.unexpectedResponse) {
             try IntervalsClient.parse(status: 201, body: Data("<html>".utf8))

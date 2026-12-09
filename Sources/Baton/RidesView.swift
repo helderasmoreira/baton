@@ -13,14 +13,19 @@ struct RidesView: View {
                 ContentUnavailableView("No rides in the last 14 days", systemImage: "bicycle", description: Text("Zwift rides appear here after you save them."))
             } else {
                 List {
+                    if let error = model.remoteError {
+                        Text(error)
+                            .font(.subheadline)
+                            .foregroundStyle(.red)
+                    }
                     if !model.toUpload.isEmpty {
                         Section("To upload") {
                             ForEach(model.toUpload) { RideRow(ride: $0) }
                         }
                     }
-                    if !model.uploaded.isEmpty {
-                        Section("Uploaded") {
-                            ForEach(model.uploaded) { RideRow(ride: $0) }
+                    if !model.inIntervals.isEmpty {
+                        Section("In intervals.icu") {
+                            ForEach(model.inIntervals) { RideRow(ride: $0) }
                         }
                     }
                 }
@@ -73,8 +78,16 @@ struct RideRow: View {
         }
     }
 
+    private var existing: IntervalsClient.Activity? { model.existing(ride) }
+
     @ViewBuilder private var status: some View {
-        if let record, !isUploading {
+        if isUploading {
+            EmptyView()
+        } else if record?.outcome != .uploaded, existing != nil {
+            Text("Already in intervals.icu")
+                .font(.subheadline)
+                .foregroundStyle(.green)
+        } else if let record {
             switch record.outcome {
             case .uploaded:
                 Text("Uploaded \(record.at.formatted(.dateTime.day().month(.abbreviated).hour().minute()))")
@@ -96,7 +109,7 @@ struct RideRow: View {
                 ProgressView().controlSize(.small)
                 Text("Uploading").foregroundStyle(.secondary)
             }
-        } else if let url = record?.activityURL, record?.outcome == .uploaded {
+        } else if let url = record?.outcome == .uploaded ? record?.activityURL : existing?.url {
             Link(destination: url) { Label("Open", systemImage: "arrow.up.right") }
         } else {
             Button(record?.outcome == .failed ? "Retry" : "Upload") {
