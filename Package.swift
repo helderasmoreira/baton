@@ -7,10 +7,6 @@ let package = Package(
     targets: [
         .target(name: "BatonCore"),
         .executableTarget(name: "Baton", dependencies: ["BatonCore"]),
-        .testTarget(
-            name: "BatonCoreTests",
-            dependencies: ["BatonCore"],
-            resources: [.copy("Fixtures")]
-        ),
+        .testTarget(name: "BatonCoreTests", dependencies: ["BatonCore"]),
     ]
 )

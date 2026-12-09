@@ -3,10 +3,8 @@ import Testing
 @testable import BatonCore
 
 struct FitReaderTests {
-    private let fixture = Bundle.module.url(forResource: "zwift-ride", withExtension: "fit", subdirectory: "Fixtures")!
-
     @Test func readsTheSessionOfAZwiftRide() throws {
-        let summary = try FitReader.summary(of: fixture)
+        let summary = try FitReader.summary(of: FitFixture.ride())
 
         #expect(summary.start == ISO8601DateFormatter().date(from: "2026-12-04T12:58:52Z"))
         #expect(summary.elapsed == 1517)
@@ -17,18 +15,32 @@ struct FitReaderTests {
         #expect(summary.isVirtualRide)
     }
 
+    @Test func treatsAnOutdoorRideAsNotVirtual() throws {
+        var session = FitFixture.Session()
+        session.subSport = 0
+        #expect(try FitReader.summary(of: FitFixture.ride(session)).isVirtualRide == false)
+    }
+
+    @Test func leavesOutFieldsTheFileMarksInvalid() throws {
+        var session = FitFixture.Session()
+        session.averagePower = 0xFFFF
+        let summary = try FitReader.summary(of: FitFixture.ride(session))
+        #expect(summary.averagePower == nil)
+        #expect(summary.averageHeartRate == 155)
+    }
+
     @Test func rejectsAFileThatIsNotFit() {
         #expect(throws: FitError.notFit) {
             try FitReader.summary(of: Data("not a fit file at all".utf8))
         }
     }
 
-    @Test func rejectsATruncatedFile() throws {
-        let data = try Data(contentsOf: fixture)
-        var header = data.prefix(14)
-        header.append(data[14..<20])
+    @Test func rejectsATruncatedFile() {
+        var data = FitFixture.ride()
+        data = data.prefix(20)
+        data.replaceSubrange(4..<8, with: [0xFF, 0, 0, 0])
         #expect(throws: FitError.truncated) {
-            try FitReader.summary(of: header)
+            try FitReader.summary(of: data)
         }
     }
 }
