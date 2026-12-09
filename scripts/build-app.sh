@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+swift build -c release --product Baton
+
+app=build/Baton.app
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$(swift build -c release --show-bin-path)/Baton" "$app/Contents/MacOS/Baton"
+cp Resources/Info.plist "$app/Contents/Info.plist"
+cp Resources/Baton.icns "$app/Contents/Resources/Baton.icns"
+codesign --force --sign - "$app"
+
+echo "Built $app"
