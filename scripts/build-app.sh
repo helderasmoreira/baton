@@ -11,5 +11,12 @@ cp "$(swift build -c release --show-bin-path)/Baton" "$app/Contents/MacOS/Baton"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/Baton.icns "$app/Contents/Resources/Baton.icns"
 codesign --force --sign - "$app"
-
 echo "Built $app"
+
+if [[ "${1:-}" == "--install" ]]; then
+  osascript -e 'quit app "Baton"' 2>/dev/null || true
+  rm -rf /Applications/Baton.app
+  cp -R "$app" /Applications/
+  echo "Installed /Applications/Baton.app"
+  open /Applications/Baton.app
+fi

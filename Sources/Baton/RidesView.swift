@@ -68,6 +68,7 @@ struct RideRow: View {
                 status
             }
             .lineLimit(1)
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
 
             Spacer(minLength: 8)
             action

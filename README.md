@@ -38,11 +38,10 @@ You need macOS 15 or later and Xcode 16 or later.
 ```sh
 git clone https://github.com/helderasmoreira/baton.git
 cd baton
-scripts/build-app.sh
-cp -R build/Baton.app /Applications/
+scripts/build-app.sh --install
 ```
 
-The build is signed for your own Mac only. On first launch, macOS asks whether Baton can read your Documents folder, which is where Zwift saves rides.
+This builds the app, copies it to `/Applications` and opens it. Run the same command after pulling changes to update. The build is signed for your own Mac only. On first launch, macOS asks whether Baton can read your Documents folder, which is where Zwift saves rides.
 
 ## Set up
 
