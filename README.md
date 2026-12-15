@@ -33,7 +33,19 @@ Baton finds the Zwift rides intervals.icu is missing and uploads Zwift's own FIT
 
 ## Install
 
-You need macOS 15 or later and Xcode 16 or later.
+You need macOS 15 or later. Download the zip from the latest [release](../../releases/latest), unzip it and move `Baton.app` to `/Applications`.
+
+The app isn't notarized, so macOS blocks it the first time. Either allow it in System Settings › Privacy & Security › "Open Anyway", or run:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Baton.app
+```
+
+On first launch, macOS asks whether Baton can read your Documents folder, which is where Zwift saves rides.
+
+### Build from source
+
+You need Xcode 16 or later.
 
 ```sh
 git clone https://github.com/helderasmoreira/baton.git
@@ -41,7 +53,7 @@ cd baton
 scripts/build-app.sh --install
 ```
 
-This builds the app, copies it to `/Applications` and opens it. Run the same command after pulling changes to update. The build is signed for your own Mac only. On first launch, macOS asks whether Baton can read your Documents folder, which is where Zwift saves rides.
+This builds the app, copies it to `/Applications` and opens it. Run the same command after pulling changes to update.
 
 ## Set up
 
